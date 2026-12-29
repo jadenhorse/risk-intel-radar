@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "risk-intel-radar"
-version = "0.1.0"
-description = "Auditable macroeconomic and FX observations from public APIs"
+version = "0.2.0"
+description = "Auditable public macro/FX observations and local equity research"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
@@ -13,6 +13,7 @@ license = {text = "MIT"}
 
 [project.scripts]
 risk-intel-radar = "risk_intel_radar.__main__:main"
+risk-intel-ashare = "risk_intel_radar.ashare:main"
 
 [tool.setuptools.packages.find]
 include = ["risk_intel_radar*"]

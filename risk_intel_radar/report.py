@@ -34,6 +34,6 @@ def html_report(report):
 <p class="status">Data status: {esc(report["status"])} · {len(report["observations"])} observations</p>
 <small>Retrieved UTC: {esc(report["retrieved_at_utc"])} · Annual and daily observations may have different dates.</small>
 <div class="panel"><table><thead><tr><th>Market</th><th>Indicator</th><th>Period</th><th>Latest</th><th>Prior period</th><th>Prior value</th><th>Change</th><th>Source updated</th><th>Source</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-<div class="panel"><h2>Unavailable data / 缺失信息</h2><ul>{errors}</ul><p>FRED: {esc(report["sources"]["fred"])}</p></div>
+<div class="panel"><h2>Unavailable data / 缺失信息</h2><ul>{errors}</ul><p>FRED: {esc(report["sources"]["fred"])} · Additional official sources: {esc(report["sources"].get("extended", "not configured"))}</p></div>
 <p><small>Reference statistics, not trading quotes, forecasts or credit decisions. Change is versus the preceding available observation, not necessarily the preceding calendar period.</small></p>
 </main></body></html>"""

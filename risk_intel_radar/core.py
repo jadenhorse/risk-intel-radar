@@ -32,10 +32,10 @@ class Signal:
 
 
 def get_json(endpoint: str, params: dict, timeout: float = 12):
-    url = endpoint + "?" + urlencode(params)
+    url = endpoint + ("?" + urlencode(params) if params else "")
     try:
         with urlopen(Request(url, headers={"Accept": "application/json",
-                                          "User-Agent": "risk-intel-radar/0.1"}), timeout=timeout) as response:
+                                          "User-Agent": "risk-intel-radar/0.2"}), timeout=timeout) as response:
             payload = response.read(2_000_001)
         if len(payload) > 2_000_000:
             raise SourceError("response exceeds 2 MB")
@@ -167,7 +167,7 @@ def fred(series_id, key, today, fetch=get_json):
                      f"https://fred.stlouisfed.org/series/{series_id}")
 
 
-def collect(countries, base, quotes, fred_key=None, fetch=get_json, today=None):
+def collect(countries, base, quotes, fred_key=None, fetch=get_json, today=None, extended=False):
     today = today or datetime.now(timezone.utc).date()
     signals, errors = [], []
     def attempt(source, indicator, operation):
@@ -191,8 +191,14 @@ def collect(countries, base, quotes, fred_key=None, fetch=get_json, today=None):
     if fred_key:
         for series_id in FRED_SERIES:
             attempt("FRED", series_id, lambda: fred(series_id, fred_key, today, fetch))
+    if extended:
+        from .providers import collect_extended
+        additional, additional_errors = collect_extended(today, fetch)
+        signals.extend(additional)
+        errors.extend(additional_errors)
     return {"schema_version": "1.0", "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
             "requested_through": today.isoformat(), "status": "ok" if signals and not errors else
             "partial" if signals else "unavailable",
-            "sources": {"fred": "configured" if fred_key else "not configured"},
+            "sources": {"fred": "configured" if fred_key else "not configured",
+                        "extended": "enabled" if extended else "not configured"},
             "observations": [asdict(s) for s in signals], "errors": errors}
