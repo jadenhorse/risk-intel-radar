@@ -2,7 +2,7 @@
 
 **Public data, transparent signals. / 公开数据驱动的风险情报雷达**
 
-A lightweight Python toolkit that turns public macroeconomic statistics and foreign exchange reference rates into traceable JSON and a self-contained HTML report. Version 0.2 adds three official data providers and local A-share OHLCV analysis. No runtime dependencies or required API keys for the default macro report or CSV mode.
+A lightweight Python toolkit that turns public macroeconomic statistics and foreign exchange reference rates into traceable JSON and a self-contained HTML report. Version 0.2 adds four official data providers and local A-share OHLCV analysis. No runtime dependencies or required API keys for the default macro report or CSV mode.
 
 ## Quick start / 快速开始
 
@@ -25,9 +25,10 @@ Python 3.10+ is required. Optional installation: `python -m pip install .`; then
 | [US Bureau of Labor Statistics v1](https://www.bls.gov/developers/api_signature.htm) | Monthly CPI-U, derived YoY inflation, civilian unemployment | No API key; public API limits apply |
 | [US Treasury Fiscal Data](https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/) | Daily outstanding debt and debt held by the public (USD billions) | No API key |
 | [Bank of Canada Valet](https://www.bankofcanada.ca/valet/docs) | Business-day target overnight policy rate (V39079) | No API key |
+| [Eurostat Statistics API](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/api-statistics) | EU-27 monthly seasonally adjusted unemployment and all-items HICP annual inflation | No API key |
 | [FRED](https://fred.stlouisfed.org/docs/api/fred/series_observations.html) | Monthly US federal funds rate and unemployment | Optional registered API key |
 
-The CLI enables the three new sources by default; pass `--core-only` to use the v0.1 source set. In custom Python callers, explicitly pass `extended=True` to `collect` so the original four positional parameters and default behavior remain compatible.
+The CLI enables the four new sources by default; pass `--core-only` to use the v0.1 source set. In custom Python callers, explicitly pass `extended=True` to `collect` so the original four positional parameters and default behavior remain compatible.
 
 Set the `FRED_API_KEY` environment variable locally to enable FRED. Obtain your key [here](https://fred.stlouisfed.org/docs/api/api_key.html). Never commit API keys or upload private data. Errors and output URLs intentionally omit credentials.
 
@@ -38,6 +39,16 @@ Set the `FRED_API_KEY` environment variable locally to enable FRED. Obtain your 
 - Missing data are never replaced with zero or invented values. Identical duplicates are deduplicated; conflicting period values and non-finite changes are treated as source errors rather than emitting ambiguous or invalid JSON. A partial response is reported as `partial`; when all providers fail, status is `unavailable`.
 - Exit codes: 0 = complete, 1 = partial data, 2 = unavailable or invalid CLI arguments.
 - BLS CPI year-over-year inflation uses the exact same month one year earlier; an absent comparison remains missing. Treasury debt is expressed in USD billions. World Bank data may lag and be revised; Frankfurter reference rates are not real-time executable prices. FRED series may have separate usage terms. Consult providers' data licensing and attribution requirements.
+
+Eurostat uses the current EU27_2020 aggregate, [unemployment series](https://ec.europa.eu/eurostat/databrowser/product/page/UNE_RT_M)
+and [all-items HICP series](https://ec.europa.eu/eurostat/databrowser/product/page/TEICP000)
+with the 2026 ECOICOP v2 classification and published annual-change unit `PCH_M12`.
+The newest non-missing value is shown; a recent empty month is not zero.
+The JSON and HTML preserve source update times and available latest/prior
+observation flags (e.g. provisional or estimated). Source: European Commission,
+Eurostat. Changes in percentage points are computed by this tool; see
+[Eurostat reuse terms](https://ec.europa.eu/eurostat/help/copyright-notice).
+Data may be revised and the dates are observation periods, not publication dates.
 
 ## A-share technical analysis / A 股走势研究
 

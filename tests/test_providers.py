@@ -30,6 +30,13 @@ def fixture(endpoint, params):
         return {"observations": [{"d": "2026-12-29", "V39079":{"v":"2.75"}},
                                  {"d": "2026-12-28", "V39079":{"v":"3.0"}},
                                  {"d": "2026-12-27", "V39079":{"v":None}}]}
+    if "eurostat" in endpoint:
+        dims = {k: v for k, v in params.items() if k not in {"lang", "lastTimePeriod"}}
+        return {"version": "2.0", "class": "dataset", "source": "ESTAT",
+                "id": [*dims, "time"], "size": [1] * len(dims) + [2],
+                "dimension": {**{k: {"category": {"index": {v: 0}}} for k, v in dims.items()},
+                              "time": {"category": {"index": {"2026-10": 0, "2026-11": 1}}}},
+                "value": {"0": 5.0, "1": 5.1}}
     raise SourceError("offline fixture")
 
 
@@ -86,7 +93,7 @@ class ProviderTest(unittest.TestCase):
                 raise SourceError("HTTP 503")
             return fixture(endpoint, params)
         rows, errors = collect_extended(TODAY, partially_down)
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 6)
         self.assertEqual(len(errors), 1)
         self.assertEqual(errors[0]["source"], "US Treasury")
 
@@ -94,4 +101,4 @@ class ProviderTest(unittest.TestCase):
         result = collect(["CHN"], "USD", ["CNY"], fetch=fixture, today=TODAY, extended=True)
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["sources"]["extended"], "enabled")
-        self.assertEqual(len(result["observations"]), 6)
+        self.assertEqual(len(result["observations"]), 8)

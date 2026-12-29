@@ -21,7 +21,8 @@ def html_report(report):
                   fmt(item["value"]) + " " + item["unit"],
                   item["previous_period"], fmt(item["previous_value"]), 
                   fmt(item["change"]) + (" " + item["change_unit"] if item["change"] is not None else ""),
-                  item.get("source_updated")]
+                  item.get("source_updated"), item.get("observation_status"),
+                  item.get("previous_observation_status")]
         rows.append("<tr>" + "".join(f"<td>{esc(value)}</td>" for value in values)
                     + f"<td>{link}</td></tr>")
     errors = "".join(f'<li>{esc(e["source"])} · {esc(e["indicator"])}: {esc(e["error"])}</li>'
@@ -33,7 +34,7 @@ def html_report(report):
 <body><main><small>PUBLIC DATA / MACRO & FX</small><h1>Risk Intel Radar</h1><p>宏观经济与汇率观察 · Source-backed observations</p>
 <p class="status">Data status: {esc(report["status"])} · {len(report["observations"])} observations</p>
 <small>Retrieved UTC: {esc(report["retrieved_at_utc"])} · Annual and daily observations may have different dates.</small>
-<div class="panel"><table><thead><tr><th>Market</th><th>Indicator</th><th>Period</th><th>Latest</th><th>Prior period</th><th>Prior value</th><th>Change</th><th>Source updated</th><th>Source</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<div class="panel"><table><thead><tr><th>Market</th><th>Indicator</th><th>Period</th><th>Latest</th><th>Prior period</th><th>Prior value</th><th>Change</th><th>Source updated</th><th>Latest flag</th><th>Prior flag</th><th>Source</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 <div class="panel"><h2>Unavailable data / 缺失信息</h2><ul>{errors}</ul><p>FRED: {esc(report["sources"]["fred"])} · Additional official sources: {esc(report["sources"].get("extended", "not configured"))}</p></div>
-<p><small>Reference statistics, not trading quotes, forecasts or credit decisions. Change is versus the preceding available observation, not necessarily the preceding calendar period.</small></p>
+<p><small>Reference statistics, not trading quotes, forecasts or credit decisions. Change is versus the preceding available observation, not necessarily the preceding calendar period. Source flags, where supplied, are provider codes; consult the linked data source. Eurostat data are attributed to the European Commission, Eurostat.</small></p>
 </main></body></html>"""

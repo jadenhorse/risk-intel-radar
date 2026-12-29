@@ -29,6 +29,8 @@ class Signal:
     change_unit: str
     source_url: str
     source_updated: str | None = None
+    observation_status: str | None = None
+    previous_observation_status: str | None = None
 
 
 def get_json(endpoint: str, params: dict, timeout: float = 12):

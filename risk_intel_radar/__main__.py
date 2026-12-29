@@ -23,7 +23,7 @@ def main(argv=None):
     parser.add_argument("--countries", default="CHN,USA", help="World Bank ISO3 country codes")
     parser.add_argument("--base", default="USD", help="FX base currency")
     parser.add_argument("--quotes", default="CNY,EUR,JPY", help="FX quote currencies")
-    parser.add_argument("--core-only", action="store_true", help="omit BLS, US Treasury and Bank of Canada")
+    parser.add_argument("--core-only", action="store_true", help="omit BLS, US Treasury, Bank of Canada and Eurostat")
     parser.add_argument("--out", type=Path, help="write JSON to this path")
     parser.add_argument("--html", type=Path, help="write a self-contained report")
     try:

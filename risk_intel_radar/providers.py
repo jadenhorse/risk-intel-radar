@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from urllib.parse import urlencode
 
 from .core import SourceError, add_observation, get_json, number, summarize
+from .eurostat import eu_unemployment, eu_hicp
 
 BLS_CPI = "CUUR0000SA0"  # all items, US city average, not seasonally adjusted
 BLS_UNEMPLOYMENT = "LNS14000000"  # civilian unemployment rate, seasonally adjusted
@@ -125,6 +126,8 @@ def collect_extended(today, fetch=get_json):
         ("US BLS", "Unemployment", lambda: ([bls_unemployment(today, fetch)], [])),
         ("US Treasury", "Debt to the Penny", lambda: treasury_debt(today, fetch)),
         ("Bank of Canada", "Overnight rate", lambda: ([boc_policy_rate(today, fetch)], [])),
+        ("Eurostat", "EU unemployment", lambda: ([eu_unemployment(today, fetch)], [])),
+        ("Eurostat", "EU HICP", lambda: ([eu_hicp(today, fetch)], [])),
     )
     for source, name, operation in providers:
         try:
