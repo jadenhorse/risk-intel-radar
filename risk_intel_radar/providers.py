@@ -3,7 +3,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from urllib.parse import urlencode
 
-from .core import SourceError, get_json, number, summarize
+from .core import SourceError, add_observation, get_json, number, summarize
 
 BLS_CPI = "CUUR0000SA0"  # all items, US city average, not seasonally adjusted
 BLS_UNEMPLOYMENT = "LNS14000000"  # civilian unemployment rate, seasonally adjusted
@@ -41,7 +41,7 @@ def _bls_rows(series_id, today, fetch):
         val = number(row.get("value"))
         # M13 is an annual average rather than a month.
         if day is not None and day <= today and val is not None:
-            values[day.isoformat()[:7]] = val
+            add_observation(values, day.isoformat()[:7], val)
     return endpoint, values
 
 

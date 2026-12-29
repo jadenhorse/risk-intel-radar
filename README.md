@@ -35,7 +35,7 @@ Set the `FRED_API_KEY` environment variable locally to enable FRED. Obtain your 
 
 - Each macroeconomic value uses the latest non-null observation for the selected country and indicator. Differences in percent-valued indicators are expressed in percentage points.
 - FX rates are quoted as units of quote currency per base currency. Change is the relative percentage difference between the latest and preceding available dates within a 14-day window.
-- Missing data are never replaced with zero or invented values. A partial response is reported as `partial`; when all providers fail, status is `unavailable`.
+- Missing data are never replaced with zero or invented values. Identical duplicates are deduplicated; conflicting period values and non-finite changes are treated as source errors rather than emitting ambiguous or invalid JSON. A partial response is reported as `partial`; when all providers fail, status is `unavailable`.
 - Exit codes: 0 = complete, 1 = partial data, 2 = unavailable or invalid CLI arguments.
 - BLS CPI year-over-year inflation uses the exact same month one year earlier; an absent comparison remains missing. Treasury debt is expressed in USD billions. World Bank data may lag and be revised; Frankfurter reference rates are not real-time executable prices. FRED series may have separate usage terms. Consult providers' data licensing and attribution requirements.
 
@@ -69,6 +69,14 @@ python -m unittest discover -s tests -v
 ```
 
 Offline tests use explicit synthetic fixtures and do not require keys or network. Run the quick-start command separately to verify current live availability.
+
+For contributors, install build tools once (`python -m pip install "setuptools>=77" wheel`), then run:
+
+```bash
+python scripts/check_release.py
+```
+
+This command runs the offline suite, builds a wheel with package-index access disabled, installs that wheel into a fresh virtual environment, checks dependency and license metadata, and exercises both installed CLI entry points from outside the checkout. The bundled CSV is synthetic. GitHub Actions runs the same check for Python 3.10, 3.12 and 3.13; only the runner setup and initial build-tool installation require network access.
 
 ## Roadmap
 

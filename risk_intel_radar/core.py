@@ -59,12 +59,19 @@ def number(raw):
     return value if math.isfinite(value) else None
 
 
+def add_observation(values, period, value):
+    """Identical duplicates are harmless; conflicting observations are ambiguous."""
+    if period in values and values[period] != value:
+        raise SourceError("conflicting duplicate observations")
+    values[period] = value
+
+
 def summarize(source, name, geography, unit, rows, url, relative=False, updated=None):
     values = {}
     for period, raw in rows:
         val = number(raw)
         if isinstance(period, str) and period and val is not None:
-            values[period] = val
+            add_observation(values, period, val)
     if not values:
         raise SourceError("no valid observations")
     latest, *older = sorted(values, reverse=True)
@@ -76,6 +83,8 @@ def summarize(source, name, geography, unit, rows, url, relative=False, updated=
     else:
         change = value - prior if prior is not None else None
         change_unit = "percentage points" if unit == "%" else unit
+    if change is not None and not math.isfinite(change):
+        raise SourceError("change exceeds finite numeric range")
     return Signal(source, name, geography, unit, latest, value, previous, prior,
                   round(change, 6) if change is not None else None,
                   change_unit, url, updated)

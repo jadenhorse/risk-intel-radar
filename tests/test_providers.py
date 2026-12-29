@@ -57,6 +57,15 @@ class ProviderTest(unittest.TestCase):
     def test_unemployment_difference_percentage_points(self):
         self.assertEqual(bls_unemployment(TODAY, fixture).change, -0.2)
 
+    def test_conflicting_bls_month_rejected(self):
+        def conflicting(endpoint, params):
+            result = fixture(endpoint, params)
+            result["Results"]["series"][0]["data"].append(
+                {"year": "2026", "period": "M11", "value": "222"})
+            return result
+        with self.assertRaisesRegex(SourceError, "conflicting duplicate"):
+            bls_cpi(TODAY, conflicting)
+
     def test_bad_bls_status(self):
         with self.assertRaises(SourceError):
             bls_cpi(TODAY, lambda *args: {"status": "REQUEST_NOT_PROCESSED"})

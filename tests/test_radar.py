@@ -1,4 +1,5 @@
 import unittest
+import json
 from datetime import date
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -74,6 +75,33 @@ class RadarTest(unittest.TestCase):
     def test_single_observation_no_change(self):
         s = summarize("test", "metric", "USA", "%", [("2025", 4)], "https://example.com")
         self.assertIsNone(s.change)
+
+    def test_conflicting_duplicate_period_rejected(self):
+        with self.assertRaisesRegex(SourceError, "conflicting duplicate"):
+            summarize("test", "metric", "USA", "%", [("2025", 2), ("2025", 3)],
+                      "https://example.com")
+
+    def test_identical_duplicate_period_is_safe(self):
+        s = summarize("test", "metric", "USA", "%", [("2025", 2), ("2025", 2), ("2024", 1)],
+                      "https://example.com")
+        self.assertEqual(s.change, 1)
+
+    def test_relative_change_overflow_does_not_break_report(self):
+        def extreme(endpoint, params):
+            if "frankfurter" in endpoint:
+                return [{"base": "USD", "quote": "CNY", "date": day, "rate": value}
+                        for day, value in [("2026-12-28", 1e-308), ("2026-12-29", 1e308)]]
+            return fixture(endpoint, params)
+        report = collect(["CHN"], "USD", ["CNY"], fetch=extreme, today=TODAY)
+        self.assertEqual(report["status"], "partial")
+        self.assertEqual(len(report["observations"]), 3)
+        self.assertIn("finite numeric range", report["errors"][0]["error"])
+        json.dumps(report, allow_nan=False)
+
+    def test_absolute_change_overflow_rejected(self):
+        with self.assertRaisesRegex(SourceError, "finite numeric range"):
+            summarize("test", "metric", "USA", "%", [("2025", 1e308), ("2024", -1e308)],
+                      "https://example.com")
 
     def test_wrong_country_rejected(self):
         with self.assertRaises(SourceError):
