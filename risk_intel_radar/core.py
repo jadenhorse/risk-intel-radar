@@ -29,13 +29,15 @@ class Signal:
     change_unit: str
     source_url: str
     source_updated: str | None = None
+    observation_status: str | None = None
+    previous_observation_status: str | None = None
 
 
 def get_json(endpoint: str, params: dict, timeout: float = 12):
-    url = endpoint + "?" + urlencode(params)
+    url = endpoint + ("?" + urlencode(params) if params else "")
     try:
         with urlopen(Request(url, headers={"Accept": "application/json",
-                                          "User-Agent": "risk-intel-radar/0.1"}), timeout=timeout) as response:
+                                          "User-Agent": "risk-intel-radar/0.2"}), timeout=timeout) as response:
             payload = response.read(2_000_001)
         if len(payload) > 2_000_000:
             raise SourceError("response exceeds 2 MB")
@@ -59,12 +61,19 @@ def number(raw):
     return value if math.isfinite(value) else None
 
 
+def add_observation(values, period, value):
+    """Identical duplicates are harmless; conflicting observations are ambiguous."""
+    if period in values and values[period] != value:
+        raise SourceError("conflicting duplicate observations")
+    values[period] = value
+
+
 def summarize(source, name, geography, unit, rows, url, relative=False, updated=None):
     values = {}
     for period, raw in rows:
         val = number(raw)
         if isinstance(period, str) and period and val is not None:
-            values[period] = val
+            add_observation(values, period, val)
     if not values:
         raise SourceError("no valid observations")
     latest, *older = sorted(values, reverse=True)
@@ -76,6 +85,8 @@ def summarize(source, name, geography, unit, rows, url, relative=False, updated=
     else:
         change = value - prior if prior is not None else None
         change_unit = "percentage points" if unit == "%" else unit
+    if change is not None and not math.isfinite(change):
+        raise SourceError("change exceeds finite numeric range")
     return Signal(source, name, geography, unit, latest, value, previous, prior,
                   round(change, 6) if change is not None else None,
                   change_unit, url, updated)
@@ -167,7 +178,7 @@ def fred(series_id, key, today, fetch=get_json):
                      f"https://fred.stlouisfed.org/series/{series_id}")
 
 
-def collect(countries, base, quotes, fred_key=None, fetch=get_json, today=None):
+def collect(countries, base, quotes, fred_key=None, fetch=get_json, today=None, extended=False):
     today = today or datetime.now(timezone.utc).date()
     signals, errors = [], []
     def attempt(source, indicator, operation):
@@ -191,8 +202,14 @@ def collect(countries, base, quotes, fred_key=None, fetch=get_json, today=None):
     if fred_key:
         for series_id in FRED_SERIES:
             attempt("FRED", series_id, lambda: fred(series_id, fred_key, today, fetch))
+    if extended:
+        from .providers import collect_extended
+        additional, additional_errors = collect_extended(today, fetch)
+        signals.extend(additional)
+        errors.extend(additional_errors)
     return {"schema_version": "1.0", "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
             "requested_through": today.isoformat(), "status": "ok" if signals and not errors else
             "partial" if signals else "unavailable",
-            "sources": {"fred": "configured" if fred_key else "not configured"},
+            "sources": {"fred": "configured" if fred_key else "not configured",
+                        "extended": "enabled" if extended else "not configured"},
             "observations": [asdict(s) for s in signals], "errors": errors}

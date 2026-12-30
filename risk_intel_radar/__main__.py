@@ -23,6 +23,7 @@ def main(argv=None):
     parser.add_argument("--countries", default="CHN,USA", help="World Bank ISO3 country codes")
     parser.add_argument("--base", default="USD", help="FX base currency")
     parser.add_argument("--quotes", default="CNY,EUR,JPY", help="FX quote currencies")
+    parser.add_argument("--core-only", action="store_true", help="omit BLS, US Treasury, Bank of Canada and Eurostat")
     parser.add_argument("--out", type=Path, help="write JSON to this path")
     parser.add_argument("--html", type=Path, help="write a self-contained report")
     try:
@@ -32,7 +33,8 @@ def main(argv=None):
             parser.error("base must be a single currency and must differ from all quotes")
     except argparse.ArgumentTypeError as exc:
         parser.error(str(exc))
-    report = collect(countries, bases[0], quotes, os.environ.get("FRED_API_KEY"))
+    report = collect(countries, bases[0], quotes, os.environ.get("FRED_API_KEY"),
+                     extended=not args.core_only)
     text = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
