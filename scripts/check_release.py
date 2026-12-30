@@ -55,7 +55,19 @@ def main():
         report = json.loads(output)
         if report["observations"] != 6 or report["source_sha256"] is None:
             raise RuntimeError("unexpected result for bundled synthetic CSV")
-        print(f"Release smoke passed: {metadata}, wheel metadata, both CLI entry points, synthetic CSV")
+        radar = bin_dir / ("risk-intel-radar" + suffix)
+        baseline = workspace / "baseline.json"
+        current = workspace / "compare.json"
+        html = workspace / "compare.html"
+        run(radar, "--demo", "baseline", "--out", baseline, cwd=workspace, env=env)
+        run(radar, "--demo", "--compare", baseline, "--out", current, "--html", html,
+            cwd=workspace, env=env)
+        snapshot = json.loads(current.read_text(encoding="utf-8"))
+        if (snapshot["data_mode"] != "synthetic" or
+                snapshot["comparison"]["counts"]["revised"] != 1 or
+                "SYNTHETIC DEMO" not in html.read_text(encoding="utf-8")):
+            raise RuntimeError("unexpected packaged offline demo comparison")
+        print(f"Release smoke passed: {metadata}, wheel metadata, both CLI entry points, synthetic CSV and snapshot comparison")
 
 
 if __name__ == "__main__":
