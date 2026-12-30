@@ -1,10 +1,26 @@
 # Risk Intel Radar
 
+[![Offline CI](https://github.com/jadenhorse/risk-intel-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/jadenhorse/risk-intel-radar/actions/workflows/ci.yml) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Public data, transparent signals. / 公开数据驱动的风险情报雷达**
 
-A lightweight Python toolkit that turns public macroeconomic statistics and foreign exchange reference rates into traceable JSON and a self-contained HTML report. Version 0.2 adds four official data providers and local A-share OHLCV analysis. No runtime dependencies or required API keys for the default macro report or CSV mode.
+A lightweight Python toolkit that turns public macroeconomic statistics and foreign exchange reference rates into traceable JSON and a self-contained HTML report. Version 0.3 adds an offline demo and snapshot comparisons: find new observations, revisions, and missing series without mistaking them for market returns. No runtime dependencies or required API keys for the default macro report or CSV mode.
 
-## Quick start / 快速开始
+## Preview in 30 seconds / 30 秒体验
+
+[View the synthetic sample results](examples/demo_summary.md) · [Download the self-contained HTML report](examples/demo_report.html)
+
+No account, key, package install, or internet connection after cloning. / 克隆完成后无需账号、密钥、安装依赖或联网。
+
+```bash
+git clone https://github.com/jadenhorse/risk-intel-radar.git
+cd risk-intel-radar
+python -m risk_intel_radar --demo --html reports/demo.html --out reports/demo.json
+```
+
+Open the HTML locally. Every demo value is invented and clearly labeled; it is neither a real quote nor a forecast.
+
+## Live quick start / 实时数据源
 
 ```bash
 git clone https://github.com/jadenhorse/risk-intel-radar.git
@@ -50,6 +66,25 @@ Eurostat. Changes in percentage points are computed by this tool; see
 [Eurostat reuse terms](https://ec.europa.eu/eurostat/help/copyright-notice).
 Data may be revised and the dates are observation periods, not publication dates.
 
+## Compare snapshots / 快照变化
+
+Compare yesterday's saved JSON against today's independent refresh. Older v0.2 macro snapshots are supported; they default to live mode. The comparison keys match source, indicator, market and unit, so different units never get mixed. A missing series is not a zero, and may reflect a changed selection or a source failure.
+
+```bash
+# Two offline, deterministic snapshots
+python -m risk_intel_radar --demo baseline --out reports/baseline.json
+python -m risk_intel_radar --demo --compare reports/baseline.json --out reports/compare.json --html reports/compare.html
+
+# A saved live baseline (use the same source and country selection)
+python -m risk_intel_radar --compare reports/yesterday.json --out reports/today.json --html reports/today.html
+```
+
+- **New period:** a newer observation was returned; **Revised:** a value for the same period changed.
+- **Unchanged:** same latest period and value; **Older period:** latest period retreated; no numeric delta is calculated.
+- **New / missing series:** present in only one snapshot; no numeric delta is inferred. Compare source errors and selections before interpreting a missing series.
+- Snapshot delta is an absolute difference in reported values (percentage points for percent-valued metrics), not a return. The original previous-observation change remains separate.
+- Synthetic and live snapshots cannot be compared; malformed, duplicate-series, future baselines and mismatched reporting frequencies are rejected. Keep snapshots local unless you have permission to redistribute their source data.
+
 ## A-share technical analysis / A 股走势研究
 
 Use daily OHLCV data you have permission to access. This is a local, one-symbol research tool, **not** a real-time quote feed by default. It reports the last trading observation, MA5/10/20/60, 1/5/20/60-session returns, annualized 20-session volatility, full-sample drawdown and volume versus the previous 20 sessions. Metrics with insufficient data are null.
@@ -92,7 +127,12 @@ This command runs the offline suite, builds a wheel with package-index access di
 ## Roadmap
 
 - Additional licensed providers, configurable source selection, and rate-limit-aware local caching.
-- Data snapshots, audit history, local caching and monitoring.
+- Local snapshot history, rate-limit-aware caching, scheduled monitoring and notifications.
+- More real-world user workflows and reproducible public-data examples.
 - User-configurable change thresholds and alert review, without opaque credit scores.
+
+## Contributing / 参与开源
+
+Useful reports, provider fixes and reproducible issues are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). If the project helps you, a Star helps other researchers discover it.
 
 Research and educational tool; not a recommendation to trade, lend, discriminate or make an automated credit decision.

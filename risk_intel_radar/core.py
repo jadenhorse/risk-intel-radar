@@ -37,7 +37,7 @@ def get_json(endpoint: str, params: dict, timeout: float = 12):
     url = endpoint + ("?" + urlencode(params) if params else "")
     try:
         with urlopen(Request(url, headers={"Accept": "application/json",
-                                          "User-Agent": "risk-intel-radar/0.2"}), timeout=timeout) as response:
+                                          "User-Agent": "risk-intel-radar/0.3"}), timeout=timeout) as response:
             payload = response.read(2_000_001)
         if len(payload) > 2_000_000:
             raise SourceError("response exceeds 2 MB")
